@@ -79,31 +79,57 @@ static char getEscapedChar(char c) {
 
 Token* tokenize(const char* pch) {
 	enum {
-		S_START,
-		S_SPACE,
-		S_ID,
-		S_ID_FINAL,
-		S_INT,
-		S_REAL_FRAC,
-		S_EXP_START,
-		S_EXP_SIGN,
-		S_EXP_DIGITS,
-		S_NUMBER_FINAL,
-		S_SLASH,
-		S_LINE_COMMENT,
-		S_LINE_COMMENT_FINAL,
-		S_ASSIGN,
-		S_NOT,
-		S_LESS,
-		S_GREATER,
-		S_AND,
-		S_OR,
-		S_CHAR_START,
-		S_CHAR_ESCAPE,
-		S_CHAR_END,
-		S_STRING,
-		S_STRING_ESCAPE
-	} state = S_START;
+		ST_0 = 0,   // initial state
+		ST_2 = 2,   // [0-9]* (integer body)
+		ST_3 = 3,   // INT final
+		ST_7 = 7,   // after dot in numeric literal
+		ST_8 = 8,   // first digit after dot (REAL path)
+		ST_9 = 9,   // [0-9]* fractional digits
+		ST_10 = 10, // REAL final
+		ST_11 = 11, // after e/E
+		ST_12 = 12, // after exponent sign
+		ST_13 = 13, // [0-9]* exponent digits
+		ST_14 = 14, // COMMA final
+		ST_15 = 15, // SEMICOLON final
+		ST_16 = 16, // LPAR final
+		ST_17 = 17, // RPAR final
+		ST_18 = 18, // LBRACKET final
+		ST_19 = 19, // RBRACKET final
+		ST_20 = 20, // LACC final
+		ST_21 = 21, // RACC final
+		ST_22 = 22, // END final
+		ST_23 = 23, // ADD final
+		ST_24 = 24, // SUB final
+		ST_25 = 25, // MUL final
+		ST_26 = 26, // DIV final
+		ST_27 = 27, // DOT final
+		ST_28 = 28, // after '='
+		ST_29 = 29, // EQUAL final
+		ST_30 = 30, // ASSIGN final
+		ST_31 = 31, // after '!'
+		ST_32 = 32, // NOTEQ final
+		ST_33 = 33, // NOT final
+		ST_34 = 34, // inside string
+		ST_35 = 35, // STRING final
+		ST_36 = 36, // ID body
+		ST_37 = 37, // ID/keyword final
+		ST_38 = 38, // after opening apostrophe
+		ST_39 = 39, // char value consumed
+		ST_40 = 40, // CHAR final
+		ST_41 = 41, // after '<'
+		ST_42 = 42, // LESSEQ final
+		ST_43 = 43, // LESS final
+		ST_45 = 45, // after '>'
+		ST_46 = 46, // GREATEREQ final
+		ST_47 = 47, // GREATER final
+		ST_48 = 48, // after '/' (div or line comment)
+		ST_49 = 49, // inside line comment
+		ST_50 = 50, // LINECOMMENT final
+		ST_51 = 51, // after '&'
+		ST_52 = 52, // after '|'
+		ST_53 = 53, // SPACE sequence
+		ST_54 = 54  // after backslash in string
+	} state = ST_0;
 
 	const char* start = NULL;
 	Token* tk = NULL;
@@ -120,116 +146,115 @@ Token* tokenize(const char* pch) {
 		char ch = *pch;
 
 		switch (state) {
-		case S_START:
+		case ST_0:
 			if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r') {
-				state = S_SPACE;
+				state = ST_53;
 			}
 			else if (isalpha((unsigned char)ch) || ch == '_') {
 				start = pch;
 				pch++;
-				state = S_ID;
+				state = ST_36;
 			}
 			else if (isdigit((unsigned char)ch)) {
 				start = pch;
 				isDouble = 0;
 				pch++;
-				state = S_INT;
+				state = ST_2;
 			}
 			else if (ch == '\0') {
-				addTk(END);
-				return tokens;
+				state = ST_22;
 			}
 			else if (ch == ',') {
-				addTk(COMMA);
 				pch++;
+				state = ST_14;
 			}
 			else if (ch == ';') {
-				addTk(SEMICOLON);
 				pch++;
+				state = ST_15;
 			}
 			else if (ch == '(') {
-				addTk(LPAR);
 				pch++;
+				state = ST_16;
 			}
 			else if (ch == ')') {
-				addTk(RPAR);
 				pch++;
+				state = ST_17;
 			}
 			else if (ch == '[') {
-				addTk(LBRACKET);
 				pch++;
+				state = ST_18;
 			}
 			else if (ch == ']') {
-				addTk(RBRACKET);
 				pch++;
+				state = ST_19;
 			}
 			else if (ch == '{') {
-				addTk(LACC);
 				pch++;
+				state = ST_20;
 			}
 			else if (ch == '}') {
-				addTk(RACC);
 				pch++;
+				state = ST_21;
 			}
 			else if (ch == '+') {
-				addTk(ADD);
 				pch++;
+				state = ST_23;
 			}
 			else if (ch == '-') {
-				addTk(SUB);
 				pch++;
+				state = ST_24;
 			}
 			else if (ch == '*') {
-				addTk(MUL);
 				pch++;
+				state = ST_25;
 			}
 			else if (ch == '.') {
-				addTk(DOT);
 				pch++;
+				state = ST_27;
 			}
 			else if (ch == '/') {
 				pch++;
-				state = S_SLASH;
+				state = ST_48;
 			}
 			else if (ch == '=') {
 				pch++;
-				state = S_ASSIGN;
+				state = ST_28;
 			}
 			else if (ch == '!') {
 				pch++;
-				state = S_NOT;
+				state = ST_31;
 			}
 			else if (ch == '<') {
 				pch++;
-				state = S_LESS;
+				state = ST_41;
 			}
 			else if (ch == '>') {
 				pch++;
-				state = S_GREATER;
+				state = ST_45;
 			}
 			else if (ch == '&') {
 				pch++;
-				state = S_AND;
+				state = ST_51;
 			}
 			else if (ch == '|') {
 				pch++;
-				state = S_OR;
+				state = ST_52;
 			}
 			else if (ch == '\'') {
 				pch++;
-				state = S_CHAR_START;
+				state = ST_38;
 			}
 			else if (ch == '"') {
 				pch++;
 				n = 0;
-				state = S_STRING;
+				state = ST_34;
 			}
 			else {
 				err("invalid char: %c (%d)", ch, ch);
 			}
 			break;
 
-		case S_SPACE:
+		case ST_53:
 			if (ch == ' ' || ch == '\t') {
 				pch++;
 			}
@@ -248,20 +273,20 @@ Token* tokenize(const char* pch) {
 			}
 			else {
 				addTk(SPACE);
-				state = S_START;
+				state = ST_0;
 			}
 			break;
 
-		case S_ID:
+		case ST_36:
 			if (isalnum((unsigned char)ch) || ch == '_') {
 				pch++;
 			}
 			else {
-				state = S_ID_FINAL;
+				state = ST_37;
 			}
 			break;
 
-		case S_ID_FINAL:
+		case ST_37:
 		{
 			char* text = extract(start, pch);
 			int code = getKeywordCode(text);
@@ -273,11 +298,11 @@ Token* tokenize(const char* pch) {
 				addTk(code);
 				free(text);
 			}
-			state = S_START;
+			state = ST_0;
 			break;
 		}
 
-		case S_INT:
+		case ST_2:
 			if (isdigit((unsigned char)ch)) {
 				pch++;
 			}
@@ -287,176 +312,212 @@ Token* tokenize(const char* pch) {
 				if (!isdigit((unsigned char)*pch)) {
 					err("dupa punct este nevoie de o cifra");
 				}
-				state = S_REAL_FRAC;
+				state = ST_8;
 			}
 			else if (ch == 'e' || ch == 'E') {
 				isDouble = 1;
 				pch++;
-				state = S_EXP_START;
+				state = ST_11;
 			}
 			else {
-				state = S_NUMBER_FINAL;
+				state = ST_3;
 			}
 			break;
 
-		case S_REAL_FRAC:
+		case ST_8:
+			pch++;
+			state = ST_9;
+			break;
+
+		case ST_9:
 			if (isdigit((unsigned char)ch)) {
 				pch++;
 			}
 			else if (ch == 'e' || ch == 'E') {
 				pch++;
-				state = S_EXP_START;
+				state = ST_11;
 			}
 			else {
-				state = S_NUMBER_FINAL;
+				state = ST_10;
 			}
 			break;
 
-		case S_EXP_START:
+		case ST_11:
 			if (ch == '+' || ch == '-') {
 				pch++;
-				state = S_EXP_SIGN;
+				state = ST_12;
 			}
 			else if (isdigit((unsigned char)ch)) {
 				pch++;
-				state = S_EXP_DIGITS;
+				state = ST_13;
 			}
 			else {
 				err("dupa e/E este nevoie de o cifra");
 			}
 			break;
 
-		case S_EXP_SIGN:
+		case ST_12:
 			if (!isdigit((unsigned char)ch)) {
 				err("dupa e/E este nevoie de o cifra");
 			}
 			pch++;
-			state = S_EXP_DIGITS;
+			state = ST_13;
 			break;
 
-		case S_EXP_DIGITS:
+		case ST_13:
 			if (isdigit((unsigned char)ch)) {
 				pch++;
 			}
 			else {
-				state = S_NUMBER_FINAL;
+				state = ST_10;
 			}
 			break;
 
-		case S_NUMBER_FINAL:
+		case ST_3:
 		{
 			char* text = extract(start, pch);
-			if (isDouble) {
-				tk = addTk(DOUBLE);
-				tk->d = strtod(text, NULL);
-			}
-			else {
-				tk = addTk(INT);
-				tk->i = (int)strtol(text, NULL, 10);
-			}
+			tk = addTk(INT);
+			tk->i = (int)strtol(text, NULL, 10);
 			free(text);
-			state = S_START;
+			state = ST_0;
 			break;
 		}
 
-		case S_SLASH:
+		case ST_10:
+		{
+			char* text = extract(start, pch);
+			tk = addTk(DOUBLE);
+			tk->d = strtod(text, NULL);
+			free(text);
+			state = ST_0;
+			break;
+		}
+
+		case ST_14: addTk(COMMA); state = ST_0; break;
+		case ST_15: addTk(SEMICOLON); state = ST_0; break;
+		case ST_16: addTk(LPAR); state = ST_0; break;
+		case ST_17: addTk(RPAR); state = ST_0; break;
+		case ST_18: addTk(LBRACKET); state = ST_0; break;
+		case ST_19: addTk(RBRACKET); state = ST_0; break;
+		case ST_20: addTk(LACC); state = ST_0; break;
+		case ST_21: addTk(RACC); state = ST_0; break;
+		case ST_22: addTk(END); return tokens;
+		case ST_23: addTk(ADD); state = ST_0; break;
+		case ST_24: addTk(SUB); state = ST_0; break;
+		case ST_25: addTk(MUL); state = ST_0; break;
+		case ST_26: addTk(DIV); state = ST_0; break;
+		case ST_27: addTk(DOT); state = ST_0; break;
+
+		case ST_48:
 			if (ch == '/') {
 				pch++;
-				state = S_LINE_COMMENT;
+				state = ST_49;
 			}
 			else {
-				addTk(DIV);
-				state = S_START;
+				state = ST_26;
 			}
 			break;
 
-		case S_LINE_COMMENT:
+		case ST_49:
 			if (ch != '\0' && ch != '\n' && ch != '\r') {
 				pch++;
 			}
 			else {
-				state = S_LINE_COMMENT_FINAL;
+				state = ST_50;
 			}
 			break;
 
-		case S_LINE_COMMENT_FINAL:
+		case ST_50:
 			addTk(LINECOMMENT);
-			state = S_START;
+			state = ST_0;
 			break;
 
-		case S_ASSIGN:
+		case ST_28:
 			if (ch == '=') {
 				pch++;
-				addTk(EQUAL);
+				state = ST_29;
 			}
 			else {
-				addTk(ASSIGN);
+				state = ST_30;
 			}
-			state = S_START;
 			break;
 
-		case S_NOT:
+		case ST_29: addTk(EQUAL); state = ST_0; break;
+		case ST_30: addTk(ASSIGN); state = ST_0; break;
+
+		case ST_31:
 			if (ch == '=') {
 				pch++;
-				addTk(NOTEQ);
+				state = ST_32;
 			}
 			else {
-				addTk(NOT);
+				state = ST_33;
 			}
-			state = S_START;
 			break;
 
-		case S_LESS:
+		case ST_32: addTk(NOTEQ); state = ST_0; break;
+		case ST_33: addTk(NOT); state = ST_0; break;
+
+		case ST_41:
 			if (ch == '=') {
 				pch++;
-				addTk(LESSEQ);
+				state = ST_42;
 			}
 			else {
-				addTk(LESS);
+				state = ST_43;
 			}
-			state = S_START;
 			break;
 
-		case S_GREATER:
+		case ST_42: addTk(LESSEQ); state = ST_0; break;
+		case ST_43: addTk(LESS); state = ST_0; break;
+
+		case ST_45:
 			if (ch == '=') {
 				pch++;
-				addTk(GREATEREQ);
+				state = ST_46;
 			}
 			else {
-				addTk(GREATER);
+				state = ST_47;
 			}
-			state = S_START;
 			break;
 
-		case S_AND:
+		case ST_46: addTk(GREATEREQ); state = ST_0; break;
+		case ST_47: addTk(GREATER); state = ST_0; break;
+
+		case ST_51:
 			if (ch == '&') {
 				pch++;
 				addTk(AND);
-				state = S_START;
+				state = ST_0;
 			}
 			else {
 				err("invalid char: %c (%d)", ch, ch);
 			}
 			break;
 
-		case S_OR:
+		case ST_52:
 			if (ch == '|') {
 				pch++;
 				addTk(OR);
-				state = S_START;
+				state = ST_0;
 			}
 			else {
 				err("invalid char: %c (%d)", ch, ch);
 			}
 			break;
 
-		case S_CHAR_START:
+		case ST_38:
 			if (ch == '\0' || ch == '\n' || ch == '\r') {
 				err("constanta caracter neincheiata");
 			}
 			if (ch == '\\') {
 				pch++;
-				state = S_CHAR_ESCAPE;
+				if (*pch == '\0') {
+					err("constanta caracter neincheiata");
+				}
+				chValue = getEscapedChar(*pch);
+				pch++;
+				state = ST_39;
 			}
 			else if (ch == '\'') {
 				err("constanta caracter vida");
@@ -464,43 +525,35 @@ Token* tokenize(const char* pch) {
 			else {
 				chValue = ch;
 				pch++;
-				state = S_CHAR_END;
+				state = ST_39;
 			}
 			break;
 
-		case S_CHAR_ESCAPE:
-			if (ch == '\0') {
-				err("constanta caracter neincheiata");
-			}
-			chValue = getEscapedChar(ch);
-			pch++;
-			state = S_CHAR_END;
-			break;
-
-		case S_CHAR_END:
+		case ST_39:
 			if (ch != '\'') {
 				err("lipseste apostroful de inchidere la constanta caracter");
 			}
 			pch++;
-			tk = addTk(CHAR);
-			tk->c = chValue;
-			state = S_START;
+			state = ST_40;
 			break;
 
-		case S_STRING:
+		case ST_40:
+			tk = addTk(CHAR);
+			tk->c = chValue;
+			state = ST_0;
+			break;
+
+		case ST_34:
 			if (ch == '"') {
 				pch++;
-				buffer[n] = '\0';
-				tk = addTk(STRING);
-				tk->text = extract(buffer, buffer + n);
-				state = S_START;
+				state = ST_35;
 			}
 			else if (ch == '\0' || ch == '\n' || ch == '\r') {
 				err("string neinchis");
 			}
 			else if (ch == '\\') {
 				pch++;
-				state = S_STRING_ESCAPE;
+				state = ST_54;
 			}
 			else {
 				if (n >= MAX_STRING_LEN - 1) {
@@ -511,7 +564,7 @@ Token* tokenize(const char* pch) {
 			}
 			break;
 
-		case S_STRING_ESCAPE:
+		case ST_54:
 			if (ch == '\0') {
 				err("string neinchis");
 			}
@@ -520,7 +573,14 @@ Token* tokenize(const char* pch) {
 			}
 			buffer[n++] = getEscapedChar(ch);
 			pch++;
-			state = S_STRING;
+			state = ST_34;
+			break;
+
+		case ST_35:
+			buffer[n] = '\0';
+			tk = addTk(STRING);
+			tk->text = extract(buffer, buffer + n);
+			state = ST_0;
 			break;
 		}
 	}
